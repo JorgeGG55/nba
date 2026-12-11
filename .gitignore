@@ -1,0 +1,17 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Datos descargados
+calendario.json
+*.pdf
+*.zip
+
+# Esquema SQL (se gestiona aparte)
+supabase/

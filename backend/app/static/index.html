@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jornada NBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--fondo:#e9edf2;--caja:#fff;--tinta:#13203a;--suave:#5b6780;--linea:#d5dbe5;--marcador:#13203a;--hora:#ffb347;
+--out:#b3141f;--doubtful:#c2410c;--questionable:#8a6100;--probable:#2563a8;--available:#17734a}
+@media(prefers-color-scheme:dark){:root{--fondo:#0e1524;--caja:#172036;--tinta:#e8ecf5;--suave:#98a3bb;--linea:#2a3553;--marcador:#232f4d;
+--out:#ff7a80;--doubtful:#ff9d5c;--questionable:#f2c14e;--probable:#7fb4f5;--available:#5fd39a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:14px/1.3 Barlow,system-ui,sans-serif}
+main{max-width:1800px;margin:auto;padding:10px}
+h1,h2,.hora,h3{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0}
+nav{display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:10px}
+h1{font-size:1.4rem;text-align:center}
+button{font:600 .9rem Barlow,system-ui,sans-serif;background:var(--caja);color:var(--tinta);border:1px solid var(--linea);border-radius:6px;padding:5px 12px;cursor:pointer}
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;align-items:start}
+article{background:var(--caja);border-radius:8px;overflow:hidden;cursor:pointer}
+article:focus-visible{outline:3px solid var(--hora)}
+header{background:var(--marcador);color:#fff;display:flex;justify-content:space-between;align-items:baseline;padding:4px 10px}
+h2{font-size:1.4rem}
+.hora{font-size:1.4rem;color:var(--hora)}
+.hora small{font:400 .75rem Barlow,sans-serif;color:#c5cde0;margin-right:6px}
+.equipos{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 10px 8px}
+section{min-width:0}
+h3{font-size:1rem;border-bottom:1px solid var(--linea);margin-bottom:3px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:6px;color:var(--tinta)}
+li b{flex:0 0 38px;font-weight:600;font-size:.75rem;color:var(--c);padding-top:1px}
+li span{min-width:0;overflow-wrap:anywhere}
+li small,.extra{display:none;color:var(--suave)}
+li small{font-size:.75rem}
+.abierta li small,.abierta .extra{display:block}
+.abierta{grid-column:span 2}
+@media(max-width:660px){.abierta{grid-column:auto}}
+.quinteto{font-size:.85rem;margin:2px 0 5px}.quinteto b{font-weight:600;color:var(--suave)}.quinteto .conf{color:var(--available)}.quinteto .alerta{color:var(--out);font-weight:600}
+.nota,footer{color:var(--suave);font-size:.8rem}
+.aviso{color:var(--questionable);font-weight:600;font-size:.8rem}
+footer{margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<nav><button id="antes">Anterior</button><h1 id="titulo">Jornada NBA</h1><button id="despues">Siguiente</button></nav>
+<div id="lista"><p>Cargando partidos…</p></div>
+<footer id="pie"></footer>
+</main>
+<script>
+const NOMBRE={out:"Baja",doubtful:"Difícil",questionable:"Duda",probable:"Prob.",available:"Juega",retirado:"Sale"};
+const ORDEN=Object.keys(NOMBRE);
+const abiertas=new Set();
+let fecha=null;
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const corto=n=>{const [a,...r]=n.split(" ");return r.length?a[0]+". "+r.join(" "):a};
+const apellido=n=>n.split(" ").slice(1).join(" ")||n;
+const fila=j=>`<li style="--c:var(--${j.estado==="retirado"?"suave":j.estado})" title="${esc(j.motivo)}"><b>${NOMBRE[j.estado]}</b><span>${esc(corto(j.nombre))}<small>${esc(j.motivo.replace("Injury/Illness - ",""))}</small></span></li>`;
+
+function equipo(e,siglas,conInforme){
+  const bajas=[...e.bajas].sort((a,b)=>ORDEN.indexOf(a.estado)-ORDEN.indexOf(b.estado));
+  const filial=bajas.filter(j=>j.motivo.startsWith("G League"));
+  const resto=bajas.filter(j=>!filial.includes(j));
+  let nota="";
+  if(!conInforme) nota='<p class="nota">Sin datos</p>';
+  else if(e.sin_informe) nota='<p class="aviso">Informe sin presentar</p>';
+  else if(!resto.length) nota='<p class="nota">Sin bajas</p>';
+  const t=e.titulares;
+  const quinteto=t?`<p class="quinteto"><b class="${t.estado==="confirmed"?"conf":""}">${t.estado==="confirmed"?"Conf.":"Prev."}</b> ${t.jugadores.map(j=>
+    `<span class="${j.aviso?"alerta":""}" title="${esc(j.nombre)} (${esc(j.posicion)})${j.aviso?" - "+NOMBRE[j.aviso]+" en el informe":""}">${esc(apellido(j.nombre))}${j.aviso?" ("+NOMBRE[j.aviso].toLowerCase()+")":""}</span>`).join(" · ")}</p>`:"";
+  return `<section><h3 title="${esc(e.nombre)}">${esc(siglas)}</h3>${quinteto}${nota}<ul>${resto.map(fila).join("")}</ul>${
+    filial.length?`<div class="extra"><p class="nota">G League</p><ul>${filial.map(fila).join("")}</ul></div>`:""}</section>`;
+}
+
+function partido(p){
+  const partes=p.hora_madrid.split(" ");
+  const abierta=abiertas.has(p.id);
+  return `<article tabindex="0" data-id="${esc(p.id)}" aria-expanded="${abierta}" class="${abierta?"abierta":""}"><header><h2>${esc(p.visitante.siglas)} en ${esc(p.local.siglas)}</h2>
+  <div class="hora">${p.hora_confirmada?`<small>${esc(partes.slice(0,-1).join(" "))}</small>${partes.at(-1)}`:"Sin hora"}</div></header>
+  <div class="equipos">${equipo(p.visitante,p.visitante.siglas,p.informe_utc)}${equipo(p.local,p.local.siglas,p.informe_utc)}</div>
+  <div class="extra nota" style="padding:0 10px 8px">${esc(p.estadio)}${p.informe_madrid?". Informe del "+esc(p.informe_madrid):""}</div></article>`;
+}
+
+function alternar(a){
+  if(!a) return;
+  const abierta=a.classList.toggle("abierta");
+  a.setAttribute("aria-expanded",abierta);
+  abiertas[abierta?"add":"delete"](a.dataset.id);
+}
+$("lista").onclick=e=>alternar(e.target.closest("article"));
+$("lista").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();alternar(e.target.closest("article"))}};
+
+async function cargar(){
+  const pedida=fecha;
+  try{
+    const r=await fetch("/jornada"+(pedida?"?fecha="+pedida:""));
+    if(!r.ok) throw new Error(r.status);
+    const d=await r.json();
+    if(pedida!==fecha) return;
+    fecha=d.fecha_nba;
+    $("titulo").textContent=new Date(fecha+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+" en EE. UU.";
+    $("lista").innerHTML=d.partidos.map(partido).join("")||"<p>No hay partidos este día. Prueba con Siguiente.</p>";
+    $("pie").textContent="Toca un partido para ver los motivos. Horas de Madrid. Página actualizada a las "+new Date().toLocaleTimeString("es-ES")+".";
+  }catch(e){
+    $("pie").textContent="No se ha podido actualizar. Comprueba que el servidor sigue abierto.";
+  }
+}
+function mover(dias){
+  if(!fecha) return;
+  const d=new Date(fecha+"T12:00Z"); d.setUTCDate(d.getUTCDate()+dias);
+  fecha=d.toISOString().slice(0,10); cargar();
+}
+$("antes").onclick=()=>mover(-1);
+$("despues").onclick=()=>mover(1);
+cargar(); setInterval(cargar,60000);
+</script>
+</body>
+</html>

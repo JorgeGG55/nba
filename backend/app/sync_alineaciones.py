@@ -31,7 +31,7 @@ def descargar(dia) -> dict | None:
     return r.json()
 
 
-def sincronizar() -> None:
+def sincronizar() -> int:
     db = cliente()
     equipos = {e["siglas"]: e["id"] for e in db.table("equipos").select("*").execute().data}
     hoy = datetime.now(ESTE).date()
@@ -66,6 +66,7 @@ def sincronizar() -> None:
     print(f"Alineaciones: {guardados} equipos guardados")
     for aviso in avisos:
         print("AVISO:", aviso)
+    return guardados
 
 
 if __name__ == "__main__":

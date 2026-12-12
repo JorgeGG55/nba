@@ -1,0 +1,16 @@
+[project]
+name = "jornada-nba"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn",
+  "httpx",
+  "supabase",
+  "python-dotenv",
+  "tzdata",
+  "pypdf",
+]
+
+[tool.vercel]
+entrypoint = "app.main:app"

@@ -1,11 +1,8 @@
 """Calcula los titulares habituales de cada equipo (últimos 10 partidos).
 
 python -m app.sync_habituales
-Los box scores se guardan en backend/cache para no volver a descargarlos.
+Los box scores se guardan en la base de datos para no descargarlos dos veces.
 """
-import json
-from pathlib import Path
-
 import httpx
 
 from .db import cliente
@@ -19,16 +16,15 @@ CABECERAS = {
     "Origin": "https://www.nba.com",
     "Referer": "https://www.nba.com/",
 }
-CACHE = Path("cache")
 BOX = "https://cdn.nba.com/static/json/liveData/boxscore/boxscore_{}.json"
 
 
-def terminados() -> dict[int, list[str]]:
+def terminados(http: httpx.Client) -> dict[int, list[str]]:
     """Por equipo, los ids de sus últimos partidos terminados (el más reciente primero)."""
-    datos = httpx.get(URL, timeout=30, headers=CABECERAS)
-    datos.raise_for_status()
+    r = http.get(URL)
+    r.raise_for_status()
     por_equipo: dict[int, list] = {}
-    for dia in datos.json()["leagueSchedule"]["gameDates"]:
+    for dia in r.json()["leagueSchedule"]["gameDates"]:
         for g in dia["games"]:
             final = g.get("gameStatus") == 3 or str(g.get("gameStatusText", "")).strip() == "Final"
             if not final or g["gameId"].startswith("001"):  # sin pretemporada
@@ -38,44 +34,51 @@ def terminados() -> dict[int, list[str]]:
     return {e: [i for _, i in sorted(v, reverse=True)[:PARTIDOS]] for e, v in por_equipo.items()}
 
 
-def box(cliente_http: httpx.Client, game_id: str):
-    ruta = CACHE / f"{game_id}.json"
-    if ruta.exists():
-        return json.loads(ruta.read_text(encoding="utf-8"))
-    r = cliente_http.get(BOX.format(game_id))
-    r.raise_for_status()
-    resumen = resumir(r.json())
-    CACHE.mkdir(exist_ok=True)
-    ruta.write_text(json.dumps(resumen), encoding="utf-8")
-    return resumen
-
-
-def sincronizar() -> None:
+def sincronizar(maximo: int | None = None) -> str:
+    """maximo: tope de box scores nuevos por ejecución (para funciones con límite de tiempo).
+    Un equipo se calcula cuando tiene todos sus partidos descargados."""
     db = cliente()
     equipos_db = {e["id"] for e in db.table("equipos").select("id").execute().data}
-    guardados, fallos = 0, 0
+    cache = {f["game_id"]: f["datos"] for f in db.table("box_cache").select("*").execute().data}
+    nuevos = guardados = pendientes = fallos = 0
     with httpx.Client(headers=CABECERAS, timeout=30) as http:
-        for equipo_id, ids in terminados().items():
+        for equipo_id, ids in terminados(http).items():
             if equipo_id not in equipos_db:
                 continue
-            partidos = []
+            partidos, completo = [], True
             for game_id in ids:
-                try:
-                    equipos = box(http, game_id)
-                except Exception as e:
-                    fallos += 1
-                    print(f"AVISO: box score {game_id}: {e}")
-                    continue
+                equipos = cache.get(game_id)
+                if equipos is None:
+                    if maximo is not None and nuevos >= maximo:
+                        completo = False
+                        continue
+                    try:
+                        r = http.get(BOX.format(game_id))
+                        r.raise_for_status()
+                        equipos = resumir(r.json())
+                    except Exception as e:
+                        fallos += 1
+                        print(f"AVISO: box score {game_id}: {e}")
+                        continue
+                    db.table("box_cache").upsert({"game_id": game_id, "datos": equipos}).execute()
+                    cache[game_id] = equipos
+                    nuevos += 1
                 mio = next((x for x in equipos if x["equipo_id"] == equipo_id), None)
                 if mio:
                     partidos.append(mio["jugadores"])
+            if not completo:
+                pendientes += 1
+                continue
             filas = habituales(partidos)
             if not filas:
                 continue
             db.table("habituales").delete().eq("equipo_id", equipo_id).execute()
             db.table("habituales").insert([{"equipo_id": equipo_id, **f} for f in filas]).execute()
             guardados += 1
-    print(f"Titulares habituales: {guardados} equipos ({fallos} box scores fallidos)")
+    resumen = (f"Titulares habituales: {guardados} equipos, {pendientes} pendientes, "
+               f"{nuevos} box scores nuevos, {fallos} fallidos")
+    print(resumen)
+    return resumen
 
 
 if __name__ == "__main__":

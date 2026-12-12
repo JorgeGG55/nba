@@ -9,7 +9,7 @@ from .sync_lesiones import descargar, guardar
 def main() -> None:
     vuelta = 0
     while True:
-        tareas = [("lesiones", lambda: guardar(descargar())), ("alineaciones", sincronizar)]
+        tareas = [("lesiones", lambda: guardar(descargar()[1])), ("alineaciones", sincronizar)]
         if vuelta % 10 == 0:  # cada 30 minutos
             tareas.append(("habituales", habituales))
         for nombre, tarea in tareas:

@@ -24,7 +24,7 @@ CABECERAS = {
 }
 
 
-def descargar() -> bytes:
+def descargar() -> tuple[str, bytes]:
     """Prueba los huecos de 15 minutos desde ahora hacia atrás (3 horas)."""
     hora = datetime.now(ESTE)
     hora = hora.replace(minute=hora.minute // 15 * 15, second=0, microsecond=0)
@@ -34,12 +34,12 @@ def descargar() -> bytes:
         r = httpx.get(url, timeout=30, headers=CABECERAS)
         if r.status_code == 200:
             print(url)
-            return r.content
+            return url, r.content
         codigos.add(r.status_code)
     raise RuntimeError(f"No encuentro ningún informe reciente (códigos {codigos})")
 
 
-def guardar(pdf: bytes) -> None:
+def guardar(pdf: bytes) -> int:
     db = cliente()
     equipos = {e["nombre"]: e["id"] for e in db.table("equipos").select("*").execute().data}
     texto = "\n".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
@@ -56,7 +56,7 @@ def guardar(pdf: bytes) -> None:
         if not partido:
             informe["avisos"].append(f"Partido no encontrado: {fecha} {cruce}")
             continue
-        if partido["informe_utc"] and parse_utc(partido["informe_utc"]) > publicado:
+        if partido["informe_utc"] and parse_utc(partido["informe_utc"]) >= publicado:
             continue  # ya tenemos uno más nuevo
 
         previos = {}
@@ -102,6 +102,7 @@ def guardar(pdf: bytes) -> None:
     print(f"Informe de las {informe['publicado']:%H:%M} ET: {cambios} cambios")
     for aviso in informe["avisos"]:
         print("AVISO, línea sin interpretar:", aviso)
+    return cambios
 
 
 def main() -> None:
@@ -110,7 +111,7 @@ def main() -> None:
         return guardar(Path(argumentos[0]).read_bytes())
     while True:
         try:
-            guardar(descargar())
+            guardar(descargar()[1])
         except Exception as e:
             if not argumentos:
                 raise

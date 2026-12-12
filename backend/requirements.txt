@@ -4,5 +4,4 @@ httpx
 supabase
 python-dotenv
 tzdata
-pytest
 pypdf

@@ -1,8 +1,11 @@
+import base64
+import os
+import secrets
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, Response
 
 from .alineaciones import clave
 from .db import cliente
@@ -10,6 +13,31 @@ from .jornada import MADRID, hora_madrid, parse_utc
 
 app = FastAPI(title="Jornada NBA")
 PAGINA = Path(__file__).parent / "static" / "index.html"
+
+
+@app.middleware("http")
+async def contrasena(request: Request, call_next):
+    """Si existe CLAVE_WEB, la web pide contraseña (cualquier usuario). El endpoint de
+    actualización se protege aparte con su propio token."""
+    clave = os.environ.get("CLAVE_WEB")
+    if clave and not request.url.path.startswith("/api/actualizar"):
+        try:
+            enviada = base64.b64decode(request.headers.get("authorization", "")[6:]).decode().partition(":")[2]
+        except Exception:
+            enviada = ""
+        if not secrets.compare_digest(enviada.encode(), clave.encode()):
+            return Response("Acceso restringido", 401, {"WWW-Authenticate": 'Basic realm="Jornada NBA"'})
+    return await call_next(request)
+
+
+@app.get("/api/actualizar", include_in_schema=False)
+def actualizar(tarea: str = "rapido", token: str = ""):
+    """Lo llama un servicio de cron externo. tarea: rapido, lesiones, alineaciones o habituales."""
+    esperado = os.environ.get("TOKEN_ACTUALIZAR")
+    if not esperado or not secrets.compare_digest(token.encode(), esperado.encode()):
+        raise HTTPException(404)
+    from . import nube  # import perezoso: la web no necesita cargar pypdf
+    return nube.ejecutar(tarea)
 
 
 def estimado(habituales, equipo_id, estado_por_nombre):

@@ -25,8 +25,8 @@ CABECERAS = {
 
 def descargar(dia) -> dict | None:
     r = httpx.get(URL.format(dia.strftime("%Y%m%d")), headers=CABECERAS, timeout=30)
-    if r.status_code == 404:
-        return None  # aún no publicado
+    if r.status_code in (302, 404):
+        return None  # aún no publicado (la NBA redirige a una página de error)
     r.raise_for_status()
     return r.json()
 
@@ -39,6 +39,7 @@ def sincronizar() -> None:
     for dia in (hoy, hoy + timedelta(days=1)):
         datos = descargar(dia)
         if not datos:
+            print(f"Alineaciones del {dia}: aún no publicadas")
             continue
         partidos = db.table("partidos").select("*").eq("fecha_nba", dia.isoformat()).execute().data
         for g in datos["games"]:

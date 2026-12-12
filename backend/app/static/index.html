@@ -4,42 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jornada NBA</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--fondo:#e9edf2;--caja:#fff;--tinta:#13203a;--suave:#5b6780;--linea:#d5dbe5;--marcador:#13203a;--hora:#ffb347;
---out:#b3141f;--doubtful:#c2410c;--questionable:#8a6100;--probable:#2563a8;--available:#17734a}
+--out:#b3141f;--doubtful:#c2410c;--questionable:#8a6100;--probable:#2563a8;--available:#17734a;--sale:#5b6780}
 @media(prefers-color-scheme:dark){:root{--fondo:#0e1524;--caja:#172036;--tinta:#e8ecf5;--suave:#98a3bb;--linea:#2a3553;--marcador:#232f4d;
---out:#ff7a80;--doubtful:#ff9d5c;--questionable:#f2c14e;--probable:#7fb4f5;--available:#5fd39a}}
+--out:#ff7a80;--doubtful:#ff9d5c;--questionable:#f2c14e;--probable:#7fb4f5;--available:#5fd39a;--sale:#98a3bb}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fondo);color:var(--tinta);font:14px/1.3 Barlow,system-ui,sans-serif}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:13px/1.25 Barlow,system-ui,sans-serif}
 main{max-width:1800px;margin:auto;padding:10px}
-h1,h2,.hora,h3{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0}
+h1,h2,.hora{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0}
 nav{display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:10px}
-h1{font-size:1.4rem;text-align:center}
+h1{font-size:1.3rem;text-align:center;text-transform:capitalize}
 button{font:600 .9rem Barlow,system-ui,sans-serif;background:var(--caja);color:var(--tinta);border:1px solid var(--linea);border-radius:6px;padding:5px 12px;cursor:pointer}
-#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;align-items:start}
-article{background:var(--caja);border-radius:8px;overflow:hidden;cursor:pointer}
-article:focus-visible{outline:3px solid var(--hora)}
-header{background:var(--marcador);color:#fff;display:flex;justify-content:space-between;align-items:baseline;padding:4px 10px}
-h2{font-size:1.4rem}
-.hora{font-size:1.4rem;color:var(--hora)}
-.hora small{font:400 .75rem Barlow,sans-serif;color:#c5cde0;margin-right:6px}
-.equipos{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 10px 8px}
-section{min-width:0}
-h3{font-size:1rem;border-bottom:1px solid var(--linea);margin-bottom:3px}
+#lista{--e:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(330px*var(--e))),calc(330px*var(--e)*1.15)));grid-auto-rows:1fr;justify-content:center;gap:calc(10px*var(--e))}
+article{background:var(--caja);border-radius:.6em;overflow:hidden;font-size:calc(14.5px*var(--e));box-shadow:0 1px 3px #0003}
+header{background:var(--marcador);color:#fff;padding:.3em .7em .5em}
+.hora{font-size:1.5em;color:var(--hora);text-align:center;line-height:1}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.7em}
+.eq{display:flex;align-items:center;gap:.5em}
+.eq img{width:2.6em;height:2.6em;object-fit:contain}
+.eq img.claro{background:#fff;border-radius:50%;padding:.15em}
+h2{font-size:1.6em;line-height:1}
+.eq small{display:block;font-size:.8em;color:#c5cde0}
+.equipos{display:grid;grid-template-columns:1fr 1fr}
+section{padding:.5em .7em .6em;min-width:0}
+section+section{border-left:1px solid var(--linea)}
+.bloque{margin-bottom:.5em}
+.etq{display:flex;align-items:center;gap:.5em;font-size:.85em;font-weight:700;color:var(--suave);border-bottom:1px solid var(--linea);padding-bottom:.15em;margin-bottom:.1em}
+.sello{font-weight:700;border-radius:99px;padding:0 .6em;border:1px solid var(--suave)}
+.sello.conf{background:var(--available);border-color:var(--available);color:#fff}
+.sello.est{border-style:dashed}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;gap:6px;color:var(--tinta)}
-li b{flex:0 0 38px;font-weight:600;font-size:.75rem;color:var(--c);padding-top:1px}
-li span{min-width:0;overflow-wrap:anywhere}
-li small,.extra{display:none;color:var(--suave)}
-li small{font-size:.75rem}
-.abierta li small,.abierta .extra{display:block}
-.abierta{grid-column:span 2}
-@media(max-width:660px){.abierta{grid-column:auto}}
-.quinteto{font-size:.85rem;margin:2px 0 5px}.quinteto b{font-weight:600;color:var(--suave)}.quinteto .conf{color:var(--available)}.quinteto .alerta{color:var(--out);font-weight:600}
-.nota,footer{color:var(--suave);font-size:.8rem}
-.aviso{color:var(--questionable);font-weight:600;font-size:.8rem}
-footer{margin-top:10px;text-align:center}
+li{display:grid;grid-template-columns:2.2em 1fr auto;align-items:baseline;gap:.4em;padding:.12em 0}
+.pos{font-size:.85em;font-weight:700;color:var(--suave)}
+.nom{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.chip{font-size:.85em;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:.35em;padding:0 .45em;text-align:center}
+.baja li{grid-template-columns:3.4em 1fr}
+.nota{color:var(--suave);margin:.2em 0}
+.aviso{color:var(--questionable);font-weight:600;margin:.2em 0}
+footer{margin-top:10px;text-align:center;color:var(--suave);font-size:.8rem}
 </style>
 </head>
 <body>
@@ -49,48 +54,59 @@ footer{margin-top:10px;text-align:center}
 <footer id="pie"></footer>
 </main>
 <script>
-const NOMBRE={out:"Baja",doubtful:"Difícil",questionable:"Duda",probable:"Prob.",available:"Juega",retirado:"Sale"};
+const NOMBRE={out:"Baja",doubtful:"Difícil",questionable:"Duda"};
 const ORDEN=Object.keys(NOMBRE);
-const abiertas=new Set();
-let fecha=null;
+const POS=["PG","G","SG","G-F","SF","F","PF","F-C","C"];
+let fecha=null, cuantos=0;
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=n=>n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/-/g," ").replace(/[^a-z ]/g,"").replace(/\b(jr|sr|ii|iii|iv)\b/g,"").replace(/\s+/g," ").trim();
 const corto=n=>{const [a,...r]=n.split(" ");return r.length?a[0]+". "+r.join(" "):a};
-const apellido=n=>n.split(" ").slice(1).join(" ")||n;
-const fila=j=>`<li style="--c:var(--${j.estado==="retirado"?"suave":j.estado})" title="${esc(j.motivo)}"><b>${NOMBRE[j.estado]}</b><span>${esc(corto(j.nombre))}<small>${esc(j.motivo.replace("Injury/Illness - ",""))}</small></span></li>`;
+const motivo=m=>esc((m||"").replace("Injury/Illness - ",""));
+const chip=e=>`<span class="chip" style="--c:var(--${e})">${NOMBRE[e]}</span>`;
+const SELLOS={confirmed:["conf","Confirmado","Publicado por la NBA"],expected:["","Previsto","Previsto por la NBA"],
+  estimated:["est","Estimado","Titulares habituales de sus últimos 10 partidos, sin los descartados del informe"]};
 
-function equipo(e,siglas,conInforme){
-  const bajas=[...e.bajas].sort((a,b)=>ORDEN.indexOf(a.estado)-ORDEN.indexOf(b.estado));
-  const filial=bajas.filter(j=>j.motivo.startsWith("G League"));
-  const resto=bajas.filter(j=>!filial.includes(j));
-  let nota="";
-  if(!conInforme) nota='<p class="nota">Sin datos</p>';
-  else if(e.sin_informe) nota='<p class="aviso">Informe sin presentar</p>';
-  else if(!resto.length) nota='<p class="nota">Sin bajas</p>';
-  const t=e.titulares;
-  const quinteto=t?`<p class="quinteto"><b class="${t.estado==="confirmed"?"conf":""}">${t.estado==="confirmed"?"Conf.":"Prev."}</b> ${t.jugadores.map(j=>
-    `<span class="${j.aviso?"alerta":""}" title="${esc(j.nombre)} (${esc(j.posicion)})${j.aviso?" - "+NOMBRE[j.aviso]+" en el informe":""}">${esc(apellido(j.nombre))}${j.aviso?" ("+NOMBRE[j.aviso].toLowerCase()+")":""}</span>`).join(" · ")}</p>`:"";
-  return `<section><h3 title="${esc(e.nombre)}">${esc(siglas)}</h3>${quinteto}${nota}<ul>${resto.map(fila).join("")}</ul>${
-    filial.length?`<div class="extra"><p class="nota">G League</p><ul>${filial.map(fila).join("")}</ul></div>`:""}</section>`;
+function quinteto(t,bajas){
+  const porNombre=new Map(bajas.map(b=>[norm(b.nombre),b]));
+  const filas=[...t.jugadores].sort((a,b)=>(POS.indexOf(a.posicion)+1||99)-(POS.indexOf(b.posicion)+1||99)).map(j=>{
+    const b=porNombre.get(norm(j.nombre));
+    const aviso=b&&ORDEN.includes(b.estado)?b:null;
+    return `<li title="${aviso?motivo(aviso.motivo):""}"><span class="pos">${esc(j.posicion)}</span><span class="nom">${esc(j.nombre)}</span>${aviso?chip(aviso.estado):"<span></span>"}</li>`;
+  }).join("");
+  const [clase,texto,ayuda]=SELLOS[t.estado];
+  return {html:`<div class="bloque"><div class="etq">Quinteto <span class="sello ${clase}" title="${ayuda}">${texto}</span></div><ul>${filas}</ul></div>`,
+          nombres:new Set(t.jugadores.map(j=>norm(j.nombre)))};
 }
+const fila=j=>`<li title="${motivo(j.motivo)}"><span>${chip(j.estado)}</span><span class="nom">${esc(corto(j.nombre))}</span></li>`;
+
+function equipo(e,conInforme){
+  const q=e.titulares?quinteto(e.titulares,e.bajas):{html:'<div class="bloque"><div class="etq">Quinteto</div><p class="nota">Aún sin datos</p></div>',nombres:new Set()};
+  const lista=e.bajas.filter(j=>ORDEN.includes(j.estado)&&!j.motivo.startsWith("G League")&&!q.nombres.has(norm(j.nombre)))
+    .sort((a,b)=>ORDEN.indexOf(a.estado)-ORDEN.indexOf(b.estado));
+  let cuerpo;
+  if(!conInforme) cuerpo='<p class="nota">Sin datos del informe</p>';
+  else if(e.sin_informe) cuerpo='<p class="aviso">Informe sin presentar</p>';
+  else if(!lista.length) cuerpo='<p class="nota">Sin más bajas</p>';
+  else cuerpo=`<ul>${lista.map(fila).join("")}</ul>`;
+  return `<section>${q.html}<div class="bloque baja"><div class="etq">Bajas y dudas</div>${cuerpo}</div></section>`;
+}
+const URLLOGO=(id,v)=>`https://cdn.nba.com/logos/nba/${id}/global/${v}/logo.svg`;
+const logo=id=>`<img src="${URLLOGO(id,"D")}" alt="" onerror="if(!this.dataset.l){this.dataset.l=1;this.className='claro';this.src='${URLLOGO(id,"L")}'}else{this.style.display='none'}">`;
+const lado=(e,id,etiqueta)=>`<div class="eq">${logo(id)}<div><h2>${esc(e.siglas)}</h2><small>${etiqueta}</small></div></div>`;
 
 function partido(p){
-  const partes=p.hora_madrid.split(" ");
-  const abierta=abiertas.has(p.id);
-  return `<article tabindex="0" data-id="${esc(p.id)}" aria-expanded="${abierta}" class="${abierta?"abierta":""}"><header><h2>${esc(p.visitante.siglas)} en ${esc(p.local.siglas)}</h2>
-  <div class="hora">${p.hora_confirmada?`<small>${esc(partes.slice(0,-1).join(" "))}</small>${partes.at(-1)}`:"Sin hora"}</div></header>
-  <div class="equipos">${equipo(p.visitante,p.visitante.siglas,p.informe_utc)}${equipo(p.local,p.local.siglas,p.informe_utc)}</div>
-  <div class="extra nota" style="padding:0 10px 8px">${esc(p.estadio)}${p.informe_madrid?". Informe del "+esc(p.informe_madrid):""}</div></article>`;
+  const hora=p.hora_confirmada?p.hora_madrid.split(" ").at(-1):"Sin hora";
+  return `<article><header><div class="hora">${hora}</div><div class="duo">${lado(p.local,p.local_id,"Local")}${lado(p.visitante,p.visitante_id,"Visitante")}</div></header>
+  <div class="equipos">${equipo(p.local,p.informe_utc)}${equipo(p.visitante,p.informe_utc)}</div></article>`;
 }
 
-function alternar(a){
-  if(!a) return;
-  const abierta=a.classList.toggle("abierta");
-  a.setAttribute("aria-expanded",abierta);
-  abiertas[abierta?"add":"delete"](a.dataset.id);
+function escala(n){
+  cuantos=n;
+  const base=n<=1?1.3:n===2?1.2:n===3?1.1:1;
+  $("lista").style.setProperty("--e",Math.min(base,Math.max(1,innerWidth/340)).toFixed(2));
 }
-$("lista").onclick=e=>alternar(e.target.closest("article"));
-$("lista").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();alternar(e.target.closest("article"))}};
+addEventListener("resize",()=>escala(cuantos));
 
 async function cargar(){
   const pedida=fecha;
@@ -99,10 +115,11 @@ async function cargar(){
     if(!r.ok) throw new Error(r.status);
     const d=await r.json();
     if(pedida!==fecha) return;
-    fecha=d.fecha_nba;
-    $("titulo").textContent=new Date(fecha+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+" en EE. UU.";
+    fecha=d.fecha;
+    $("titulo").textContent=new Date(fecha+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+    escala(d.partidos.length);
     $("lista").innerHTML=d.partidos.map(partido).join("")||"<p>No hay partidos este día. Prueba con Siguiente.</p>";
-    $("pie").textContent="Toca un partido para ver los motivos. Horas de Madrid. Página actualizada a las "+new Date().toLocaleTimeString("es-ES")+".";
+    $("pie").textContent="Fechas y horas de Madrid. Pasa el cursor sobre un jugador para ver el motivo. Actualizado a las "+new Date().toLocaleTimeString("es-ES")+".";
   }catch(e){
     $("pie").textContent="No se ha podido actualizar. Comprueba que el servidor sigue abierto.";
   }

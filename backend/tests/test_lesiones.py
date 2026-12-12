@@ -27,3 +27,23 @@ def test_parser():
     assert brown["equipo"] == "San Antonio Spurs"
     assert williams["nombre"] == "Robert Williams III"
     assert williams["cruce"] == ("LAC", "SAS")
+
+
+def test_una_palabra_por_linea():
+    real = ("Injury Report: 12/10/26 07:15 PM Page 1 of 8 Game Date Game Time Matchup Team "
+            "Player Name Current Status Reason 12/10/2026 07:00 (ET) CHI@ORL Chicago Bulls "
+            "Awaka, Tobe Out G League - Two- Way Giddey, Josh Available - Sellers, Jaylin Out "
+            "G League - Two- Way Wilson, Caleb Out Injury/Illness - Right Metacarpal Fracture "
+            "Orlando Magic Banchero, Paolo Out Injury/Illness - Right High Ankle Sprain "
+            "DET@PHI Detroit Pistons Duren, Jalen Out Injury/Illness - Right Hamstring Strain; "
+            "Left Ankle Sprain").replace(" ", "\n")
+    r = parsear(real, ["Chicago Bulls", "Orlando Magic", "Detroit Pistons"])
+    assert r["avisos"] == []
+    assert [j["nombre"] for j in r["jugadores"]] == [
+        "Tobe Awaka", "Josh Giddey", "Jaylin Sellers", "Caleb Wilson",
+        "Paolo Banchero", "Jalen Duren"]
+    assert r["jugadores"][0]["motivo"] == "G League - Two-Way"
+    assert r["jugadores"][1]["motivo"] == ""
+    assert r["jugadores"][4]["equipo"] == "Orlando Magic"
+    assert r["jugadores"][5]["cruce"] == ("DET", "PHI")
+    assert r["jugadores"][5]["motivo"].endswith("Strain; Left Ankle Sprain")

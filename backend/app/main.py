@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -6,10 +6,24 @@ from fastapi.responses import FileResponse
 
 from .alineaciones import clave
 from .db import cliente
-from .jornada import ESTE, hora_madrid, parse_utc
+from .jornada import MADRID, hora_madrid, parse_utc
 
 app = FastAPI(title="Jornada NBA")
 PAGINA = Path(__file__).parent / "static" / "index.html"
+
+
+def estimado(habituales, equipo_id, estado_por_nombre):
+    """Quinteto habitual sin los descartados ni los muy dudosos del informe."""
+    candidatos = sorted((h for h in habituales if h["equipo_id"] == equipo_id),
+                        key=lambda h: (-h["titularidades"], -h["recientes"]))
+    elegidos = [h for h in candidatos
+                if estado_por_nombre.get(clave(h["nombre"])) not in ("out", "doubtful")][:5]
+    if len(elegidos) < 5:
+        return None
+    return {"estado": "estimated", "jugadores": [
+        {"nombre": h["nombre"], "posicion": h["posicion"],
+         "aviso": "questionable" if estado_por_nombre.get(clave(h["nombre"])) == "questionable" else None}
+        for h in elegidos]}
 
 
 @app.get("/")
@@ -17,15 +31,22 @@ def inicio():
     return FileResponse(PAGINA)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(PAGINA.parent / "favicon.ico", media_type="image/x-icon")
+
+
 @app.get("/jornada")
 def jornada(fecha: date | None = None):
-    """fecha = día NBA (EE. UU.). Sin parámetro, la jornada de hoy allí."""
-    fecha = fecha or datetime.now(ESTE).date()
+    """fecha = día del calendario de Madrid. Sin parámetro, hoy."""
+    fecha = fecha or datetime.now(MADRID).date()
+    desde = datetime.combine(fecha, time.min, MADRID).astimezone(timezone.utc)
+    hasta = datetime.combine(fecha + timedelta(days=1), time.min, MADRID).astimezone(timezone.utc)
     db = cliente()
     partidos = (
         db.table("partidos")
         .select("*, local:equipos!local_id(siglas,nombre), visitante:equipos!visitante_id(siglas,nombre)")
-        .eq("fecha_nba", fecha.isoformat())
+        .gte("inicio_utc", desde.isoformat()).lt("inicio_utc", hasta.isoformat())
         .order("inicio_utc")
         .execute()
         .data
@@ -44,6 +65,8 @@ def jornada(fecha: date | None = None):
             db.table("alineaciones").select("*")
             .in_("partido_id", [p["id"] for p in partidos]).execute().data
         )
+    equipos_ids = sorted({p[k] for p in partidos for k in ("local_id", "visitante_id")})
+    habituales = db.table("habituales").select("*").in_("equipo_id", equipos_ids).execute().data if partidos else []
     actuales = {}  # la fila más reciente de cada jugador y partido
     for e in filas:
         actuales.setdefault((e["partido_id"], e["jugador_id"]), e)
@@ -75,6 +98,6 @@ def jornada(fecha: date | None = None):
                      if estado_por_nombre.get(clave(q["nombre"])) in ("out", "doubtful", "questionable") else None}
                     for q in quinteto
                 ],
-            } or None
+            } or estimado(habituales, equipo_id, estado_por_nombre) or None
             p[lado]["sin_informe"] = p[lado]["nombre"] in (p["sin_informe"] or [])
-    return {"fecha_nba": fecha, "partidos": partidos}
+    return {"fecha": fecha, "partidos": partidos}
